@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free AI Website Builder (With Download)</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            height: 100vh;
+            background-color: #1a1a1a;
+            color: #ffffff;
+        }
+        #chat-container {
+            width: 35%;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #333;
+            background: #242424;
+        }
+        #chat-header {
+            padding: 20px;
+            background: #2d2d2d;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-bottom: 1px solid #333;
+        }
+        #chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        .user-message {
+            background-color: #007bff;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .ai-message {
+            background-color: #3a3a3c;
+            align-self: flex-start;
+        }
+        #input-area {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            background: #2d2d2d;
+            border-top: 1px solid #333;
+        }
+        #user-prompt {
+            flex-grow: 1;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: #1a1a1a;
+            color: white;
+            font-size: 1rem;
+        }
+        #send-btn {
+            padding: 12px 24px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #send-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        #preview-container {
+            width: 65%;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+        #preview-header {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            color: #333;
+            font-weight: bold;
+            border-bottom: 1px solid #ccc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #download-btn {
+            padding: 6px 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #download-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Left Panel: AI Assistant UI -->
+    <div id="chat-container">
+        <div id="chat-header">🚀 Free AI Web Builder</div>
+        <div id="chat-messages">
+            <div class="message ai-message">Hello! Your Gemini key is connected. Type what website you want to build (e.g., "A dark theme music streaming landing page").</div>
+        </div>
+        <div id="input-area">
+            <input type="text" id="user-prompt" placeholder="e.g., A food delivery website...">
+            <button id="send-btn" onclick="generateWebsite()">Build</button>
+        </div>
+    </div>
+
+    <!-- Right Panel: Live Browser View -->
+    <div id="preview-container">
+        <div id="preview-header">
+            <span>Live Preview Window</span>
+            <button id="download-btn" onclick="downloadWebsiteCode()" disabled>Download Code (.html)</button>
+        </div>
+        <iframe id="live-preview" srcdoc="<h2 style='font-family:sans-serif; text-align:center; margin-top:20%; color:#888;'>Your generated website will show up here!</h2>"></iframe>
+    </div>
+
+    <script>
+        // Your actual Gemini API Key from the screenshot is automatically inserted below
+        const GEMINI_API_KEY = "AIzaSyD-n6LwZnAuW64rEfRKRBhlbNOV2W34bezdz2rEIQKZLIvYfw";
+        
+        let currentGeneratedCode = "";
+
+        async function generateWebsite() {
+            const promptInput = document.getElementById('user-prompt');
+            const sendBtn = document.getElementById('send-btn');
+            const chatMessages = document.getElementById('chat-messages');
+            const previewFrame = document.getElementById('live-preview');
+            const downloadBtn = document.getElementById('download-btn');
+            
+            const userText = promptInput.value.trim();
+            if (!userText) return;
+
+            promptInput.value = '';
+            promptInput.disabled = true;
+            sendBtn.disabled = true;
+            downloadBtn.disabled = true;
+
+            chatMessages.innerHTML += `<div class="message user-message">${userText}</div>`;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            const loadingId = 'loading-' + Date.now();
+            chatMessages.innerHTML += `<div class="message ai-message" id="${loadingId}">Gemini AI is crafting your web layout... Please wait.</div>`;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            const systemPrompt = "You are an expert front-end web designer. The user will ask for a website layout. Respond ONLY with fully functional, modern, beautifully stylized raw HTML code. Include internal CSS styling within <style> tags and necessary JavaScript logic inside <script> tags. Use modern layouts like Tailwind CSS (via CDN) or clean CSS flexbox/grid. Do not write any explanations, markdown code blocks, or conversational greetings. Start immediately with <!DOCTYPE html> and end with </html>.";
+            const targetUrl = `https://googleapis.com{GEMINI_API_KEY}`;
+
+            try {
+                const response = await fetch(targetUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `${systemPrompt}\n\nUser request: ${userText}` }] }]
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    let aiCode = data.candidates[0].content.parts[0].text.trim();
+                    
+                    if (aiCode.startsWith("```html")) {
+                        aiCode = aiCode.substring(7);
+                    }
+                    if (aiCode.endsWith("```")) {
+                        aiCode = aiCode.substring(0, aiCode.length - 3);
+                    }
+                    aiCode = aiCode.trim();
+
+                    currentGeneratedCode = aiCode;
+
+                    document.getElementById(loadingId).remove();
+                    chatMessages.innerHTML += `<div class="message ai-message">Done! Look at the live changes on the right.</div>`;
+                    
+                    previewFrame.srcdoc = aiCode;
+                    downloadBtn.disabled = false;
+                } else {
+                    throw new Error("Invalid structure from Gemini.");
+                }
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById(loadingId).innerText = "Error: Something went wrong. Make sure your device is connected to the internet.";
+            } finally {
+                promptInput.disabled = false;
+                sendBtn.disabled = false;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        }
+
+        function downloadWebsiteCode() {
+            if (!currentGeneratedCode) return;
+            
+            const blob = new Blob([currentGeneratedCode], { type: "text/html" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "my-ai-website.html";
+            link.click();
+        }
+    </script>
+</body>
+</html>
